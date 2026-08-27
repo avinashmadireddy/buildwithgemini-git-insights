@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitInsights AI - Weekly PR & Commit Intelligence Portal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+<style>
+  :root {
+    --bg-dark: #0b0f19;
+    --panel-bg: #111827;
+    --card-bg: #1f2937;
+    --card-border: #374151;
+    --accent-blue: #38bdf8;
+    --accent-purple: #818cf8;
+    --accent-green: #34d399;
+    --accent-red: #f87171;
+    --text-main: #f9fafb;
+    --text-muted: #9ca3af;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+  }
+
+  /* Full Screen Auth Overlay */
+  #loginOverlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: radial-gradient(circle at top right, #1e1b4b, #0b0f19 80%);
+    display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+  }
+  .auth-card {
+    background: #111827; border: 1px solid #374151;
+    width: 100%; max-width: 440px; border-radius: 16px; padding: 2.25rem 2rem;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5), 0 0 25px rgba(56,189,248,0.2);
+    display: flex; flex-direction: column; gap: 1.25rem; text-align: center;
+  }
+  .brand-icon-lg {
+    width: 54px; height: 54px; margin: 0 auto;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+    border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.9rem; box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+  }
+  .auth-title { font-size: 1.5rem; font-weight: 700; color: #fff; }
+  .auth-subtitle { font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; }
+
+  .auth-tabs {
+    display: flex; background: #1f2937; padding: 0.25rem; border-radius: 10px; border: 1px solid #374151;
+  }
+  .auth-tab {
+    flex: 1; padding: 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);
+    border: none; background: transparent; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  }
+  .auth-tab.active { background: #374151; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  
+  .input-group { display: flex; flex-direction: column; text-align: left; gap: 0.35rem; }
+  .input-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .auth-input {
+    width: 100%; padding: 0.75rem 1rem; border-radius: 10px;
+    background: #1f2937; border: 1px solid #374151; color: #fff;
+    font-size: 0.95rem; outline: none; transition: border-color 0.2s;
+  }
+  .auth-input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+  
+  .btn-auth-submit {
+    width: 100%; padding: 0.85rem; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-blue), #0284c7);
+    color: #fff; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3); transition: transform 0.1s; margin-top: 0.5rem;
+  }
+
+  .auth-alert { padding: 0.6rem; border-radius: 8px; font-size: 0.82rem; display: none; text-align: center; }
+  .auth-alert.error { background: rgba(248, 113, 113, 0.15); border: 1px solid rgba(248, 113, 113, 0.4); color: var(--accent-red); }
+  .auth-alert.success { background: rgba(52, 211, 153, 0.15); border: 1px solid rgba(52, 211, 153, 0.4); color: var(--accent-green); }
+
+  /* Main Layout */
+  header {
+    background: #0f172a; border-bottom: 1px solid var(--card-border);
+    padding: 0.8rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 0.75rem; }
+  .brand-logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1.2rem; color: #fff;
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+  }
+  .brand-title { font-weight: 700; font-size: 1.2rem; }
+  
+  .user-bar { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; }
+  .user-email-badge {
+    background: rgba(30, 41, 59, 0.8); border: 1px solid #3b82f6;
+    padding: 0.4rem 0.8rem; border-radius: 8px; color: var(--accent-blue); font-weight: 600;
+  }
+  .btn-logout {
+    background: transparent; border: 1px solid #374151; color: var(--text-muted);
+    padding: 0.4rem 0.75rem; border-radius: 8px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s;
+  }
+
+  .app-layout { display: flex; flex: 1; height: calc(100vh - 60px); overflow: hidden; }
+
+  /* Left Sidebar: Reports History */
+  .sidebar {
+    width: 340px; background: var(--panel-bg); border-right: 1px solid var(--card-border);
+    display: flex; flex-direction: column;
+  }
+  .sidebar-header {
+    padding: 1rem; border-bottom: 1px solid var(--card-border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sidebar-title { font-weight: 700; font-size: 0.95rem; color: var(--text-main); }
+  .btn-new-task {
+    background: linear-gradient(135deg, var(--accent-blue), #0284c7);
+    border: none; color: #fff; padding: 0.4rem 0.75rem; border-radius: 6px;
+    font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;
+  }
+  .task-list { flex: 1; overflow-y: auto; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .task-item {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    padding: 0.8rem; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  }
+  .task-item:hover, .task-item.active {
+    border-color: var(--accent-blue); background: #1e293b;
+    box-shadow: 0 4px 10px rgba(56, 189, 248, 0.15);
+  }
+  .task-item-id { font-size: 0.75rem; font-weight: 700; color: var(--accent-blue); font-family: monospace; }
+  .task-item-prompt { font-size: 0.85rem; font-weight: 500; margin: 0.3rem 0; color: var(--text-main); line-height: 1.3; }
+  .task-item-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); }
+  .badge { padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+  .badge.completed { background: rgba(52, 211, 153, 0.15); color: var(--accent-green); border: 1px solid rgba(52, 211, 153, 0.3); }
+
+  /* Right Main Panel */
+  .main-content { flex: 1; display: flex; flex-direction: column; background: var(--bg-dark); }
+  .task-header {
+    background: #0f172a; border-bottom: 1px solid var(--card-border);
+    padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+  }
+  #log { flex: 1; overflow-y: auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+  .msg { display: flex; flex-direction: column; max-width: 85%; }
+  .msg.user { align-self: flex-end; }
+  .msg.agent { align-self: flex-start; }
+  .bubble {
+    padding: 0.95rem 1.25rem; border-radius: 12px; background: var(--card-bg);
+    border: 1px solid var(--card-border); color: var(--text-main);
+    line-height: 1.55; font-size: 0.95rem; white-space: pre-wrap;
+  }
+  .msg.user .bubble { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: none; }
+
+  .presets { display: flex; gap: 0.5rem; padding: 0.5rem 1.5rem; overflow-x: auto; }
+  .pill {
+    background: #1e293b; border: 1px solid #334155; color: var(--text-muted);
+    padding: 0.35rem 0.75rem; border-radius: 16px; font-size: 0.8rem; cursor: pointer; white-space: nowrap;
+  }
+  .pill:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+  form#form { display: flex; gap: 0.75rem; padding: 1rem 1.5rem; border-top: 1px solid var(--card-border); background: #0f172a; }
+  #input {
+    flex: 1; padding: 0.8rem 1.25rem; border: 1px solid var(--card-border);
+    border-radius: 10px; background: var(--card-bg); color: #fff; font-size: 0.95rem; outline: none;
+  }
+  #input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+  button.submit-btn {
+    padding: 0.8rem 1.25rem; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-blue), #0284c7); color: #fff;
+    font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- Authentication Overlay Screen -->
+<div id="loginOverlay">
+  <div class="auth-card">
+    <div class="brand-icon-lg">📊</div>
+    <div>
+      <div class="auth-title">GitInsights AI</div>
+      <div class="auth-subtitle">Sign in or register to access repository PR & commit reports</div>
+    </div>
+
+    <div class="auth-tabs">
+      <button id="tabSignIn" class="auth-tab active" onclick="switchAuthTab('signin')">Sign In</button>
+      <button id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">Register Account</button>
+    </div>
+
+    <div id="authAlert" class="auth-alert"></div>
+
+    <!-- Sign In Form -->
+    <form id="signInForm" onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:0.9rem;">
+      <div class="input-group">
+        <label class="input-label" for="loginEmail">Developer Email</label>
+        <input type="email" id="loginEmail" class="auth-input" placeholder="developer@company.com" value="developer@company.com" required>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" class="auth-input" placeholder="Default: 1234" value="1234" required>
+      </div>
+
+      <button type="submit" class="btn-auth-submit">Sign In to Dashboard</button>
+    </form>
+
+    <!-- Register Form -->
+    <form id="registerForm" onsubmit="handleRegister(event)" style="display:none; flex-direction:column; gap:0.9rem;">
+      <div class="input-group">
+        <label class="input-label" for="regEmail">Your Work Email</label>
+        <input type="email" id="regEmail" class="auth-input" placeholder="developer@company.com" required>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="regPassword">Set Password</label>
+        <input type="password" id="regPassword" class="auth-input" placeholder="At least 3 characters" required>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="regPasswordConfirm">Confirm Password</label>
+        <input type="password" id="regPasswordConfirm" class="auth-input" placeholder="Re-enter password" required>
+      </div>
+
+      <button type="submit" class="btn-auth-submit">Create Account & Sign In</button>
+    </form>
+  </div>
+</div>
+
+<!-- Main App Portal Header -->
+<header>
+  <div class="brand">
+    <div class="brand-logo">📊</div>
+    <div class="brand-title">GitInsights AI</div>
+  </div>
+  <div class="user-bar">
+    <span>Logged in as:</span>
+    <span id="activeUserDisplay" class="user-email-badge">developer@company.com</span>
+    <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
+  </div>
+</header>
+
+<div class="app-layout">
+  <!-- Left Sidebar: Reports History -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Repo Activity Reports (<span id="taskCount">0</span>)</span>
+      <button class="btn-new-task" onclick="resetNewTask()">
+        <span class="material-symbols-outlined" style="font-size:1rem;">add</span> New Report Task
+      </button>
+    </div>
+    <div id="taskList" class="task-list">
+      <div style="padding:1rem; text-align:center; color:var(--text-muted); font-size:0.85rem;">Loading activity reports…</div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Report Details -->
+  <div class="main-content">
+    <div class="task-header">
+      <div>
+        <h3 id="activeTaskTitle" style="font-size:1.05rem;">New Git Report Task</h3>
+        <span id="activeTaskTime" style="font-size:0.8rem; color:var(--text-muted);">Request weekly PRs and commit counts for any GitHub repository</span>
+      </div>
+      <span id="activeTaskBadge" class="badge completed" style="display:none;">Completed</span>
+    </div>
+
+    <div id="log">
+      <div class="msg agent">
+        <div class="bubble">👋 Welcome to <b>GitInsights AI Dashboard</b>! Type a repo name or prompt below to generate a weekly report on PR status, commit totals, and contributor activity.</div>
+      </div>
+    </div>
+
+    <div class="presets">
+      <div class="pill" onclick="setPrompt('Summarize my weekly work across repositories including PRs, commits, and JIRA Sprint 24 tickets for developer dev-alex')">🎯 Full Weekly Work Summary (GitHub + JIRA)</div>
+      <div class="pill" onclick="setPrompt('Fetch my JIRA Sprint 24 tickets and progress for dev-alex')">🎟️ JIRA Sprint 24 Tickets</div>
+      <div class="pill" onclick="setPrompt('Summarize PRs raised and commits done across repositories for dev-alex')">🌐 Cross-Repo PRs & Commits</div>
+      <div class="pill" onclick="setPrompt('Generate report and send email copy to developer@company.com')">📧 Email Report Dispatch</div>
+    </div>
+
+    <form id="form">
+      <input id="input" placeholder="Ask a follow-up or request a new repo report (e.g. google/adk-python)..." autocomplete="off" autofocus>
+      <button type="submit" class="submit-btn">
+        <span>Generate Report</span>
+        <span class="material-symbols-outlined">analytics</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+const loginOverlay = document.getElementById("loginOverlay");
+const authAlert = document.getElementById("authAlert");
+const activeUserDisplay = document.getElementById("activeUserDisplay");
+
+const signInForm = document.getElementById("signInForm");
+const registerForm = document.getElementById("registerForm");
+const tabSignIn = document.getElementById("tabSignIn");
+const tabRegister = document.getElementById("tabRegister");
+
+const log = document.getElementById("log");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const taskListEl = document.getElementById("taskList");
+const taskCountEl = document.getElementById("taskCount");
+
+let currentUserEmail = null;
+let activeTaskId = null;
+
+function switchAuthTab(tab) {
+  authAlert.style.display = "none";
+  if (tab === 'signin') {
+    tabSignIn.classList.add("active");
+    tabRegister.classList.remove("active");
+    signInForm.style.display = "flex";
+    registerForm.style.display = "none";
+  } else {
+    tabRegister.classList.add("active");
+    tabSignIn.classList.remove("active");
+    registerForm.style.display = "flex";
+    signInForm.style.display = "none";
+  }
+}
+
+function showAuthAlert(msg, isError = true) {
+  authAlert.textContent = msg;
+  authAlert.className = "auth-alert " + (isError ? "error" : "success");
+  authAlert.style.display = "block";
+}
+
+async function handleLogin(ev) {
+  ev.preventDefault();
+  authAlert.style.display = "none";
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value.trim();
+
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      showAuthAlert(data.error || "Authentication failed!");
+      return;
+    }
+
+    currentUserEmail = data.email;
+    sessionStorage.setItem("gitinsights_user", currentUserEmail);
+    activeUserDisplay.textContent = currentUserEmail;
+    loginOverlay.style.display = "none";
+    await loadTaskList();
+  } catch (e) {
+    showAuthAlert("Error signing in: " + e.message);
+  }
+}
+
+async function handleRegister(ev) {
+  ev.preventDefault();
+  authAlert.style.display = "none";
+  const email = document.getElementById("regEmail").value.trim();
+  const password = document.getElementById("regPassword").value.trim();
+  const confirm = document.getElementById("regPasswordConfirm").value.trim();
+
+  if (password !== confirm) {
+    showAuthAlert("Passwords do not match!");
+    return;
+  }
+
+  try {
+    const res = await fetch("/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      showAuthAlert(data.error || "Registration failed!");
+      return;
+    }
+
+    currentUserEmail = data.email;
+    sessionStorage.setItem("gitinsights_user", currentUserEmail);
+    activeUserDisplay.textContent = currentUserEmail;
+    loginOverlay.style.display = "none";
+    await loadTaskList();
+  } catch (e) {
+    showAuthAlert("Error registering: " + e.message);
+  }
+}
+
+function handleLogout() {
+  sessionStorage.removeItem("gitinsights_user");
+  currentUserEmail = null;
+  loginOverlay.style.display = "flex";
+}
+
+function setPrompt(text) {
+  input.value = text;
+  input.focus();
+}
+
+function resetNewTask() {
+  activeTaskId = null;
+  document.querySelectorAll(".task-item").forEach(el => el.classList.remove("active"));
+  document.getElementById("activeTaskTitle").textContent = "New Git Report Task";
+  document.getElementById("activeTaskTime").textContent = "Submit a prompt to start a new repository report thread";
+  document.getElementById("activeTaskBadge").style.display = "none";
+  log.innerHTML = `
+    <div class="msg agent">
+      <div class="bubble">👋 Ready for a new repository analysis task! Type your prompt below.</div>
+    </div>`;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function bubble(who, text) {
+  const m = el("div", "msg " + who);
+  const b = el("div", "bubble", text);
+  m.appendChild(b);
+  log.appendChild(m);
+  log.scrollTop = log.scrollHeight;
+  return b;
+}
+
+async function loadTaskList() {
+  if (!currentUserEmail) return;
+  try {
+    const res = await fetch(`/api/tasks?email=${encodeURIComponent(currentUserEmail)}`);
+    const data = await res.json();
+    const tasks = data.tasks || [];
+    taskCountEl.textContent = tasks.length;
+    taskListEl.innerHTML = "";
+
+    if (tasks.length === 0) {
+      taskListEl.innerHTML = `<div style="padding:1rem; text-align:center; color:var(--text-muted); font-size:0.85rem;">No repo tasks created yet.</div>`;
+      return;
+    }
+
+    tasks.forEach(task => {
+      const item = el("div", "task-item" + (task.id === activeTaskId ? " active" : ""));
+      item.onclick = () => selectTask(task);
+
+      const idEl = el("div", "task-item-id", task.id);
+      const promptEl = el("div", "task-item-prompt", task.prompt);
+      const metaEl = el("div", "task-item-meta");
+
+      const displayTime = task.updated_at || task.created_at;
+      const timeStr = new Date(displayTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const timeEl = el("span", null, timeStr);
+      const badgeEl = el("span", "badge completed", task.status);
+
+      metaEl.appendChild(timeEl);
+      metaEl.appendChild(badgeEl);
+
+      item.appendChild(idEl);
+      item.appendChild(promptEl);
+      item.appendChild(metaEl);
+
+      taskListEl.appendChild(item);
+    });
+  } catch (e) {
+    console.error("Error loading task list:", e);
+  }
+}
+
+function selectTask(task) {
+  activeTaskId = task.id;
+  document.querySelectorAll(".task-item").forEach(item => {
+    item.classList.toggle("active", item.querySelector(".task-item-id")?.textContent === task.id);
+  });
+
+  document.getElementById("activeTaskTitle").textContent = task.prompt;
+  const displayTime = task.updated_at || task.created_at;
+  document.getElementById("activeTaskTime").textContent = `${task.id} • ${new Date(displayTime).toLocaleString()}`;
+  const badge = document.getElementById("activeTaskBadge");
+  badge.textContent = task.status;
+  badge.style.display = "inline-block";
+
+  log.innerHTML = "";
+  
+  const turns = task.turns || [];
+  turns.forEach(turn => {
+    bubble("user", turn.user);
+    const b = bubble("agent", "");
+    renderReply(b, turn.agent_parts || []);
+  });
+}
+
+function renderReply(b, parts) {
+  b.textContent = "";
+  const texts = parts.filter(p => p && (p.kind === "text" || (!p.kind && p.text))).map(p => p.text || "");
+  const textStr = texts.join("\n").trim();
+  if (textStr) b.appendChild(el("div", null, textStr));
+  if (!b.childNodes.length) b.textContent = "(No report content returned)";
+  log.scrollTop = log.scrollHeight;
+}
+
+form.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const text = input.value.trim();
+
+  if (!currentUserEmail) {
+    alert("Please sign in first!");
+    handleLogout();
+    return;
+  }
+  if (!text) return;
+
+  bubble("user", text);
+  input.value = "";
+  const b = bubble("agent", "⚙️ Analyzing repository activity, commits, and pull requests...");
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, user_email: currentUserEmail, task_id: activeTaskId })
+    });
+    const data = await res.json();
+    renderReply(b, data.parts || []);
+    activeTaskId = data.task_id;
+    await loadTaskList();
+  } catch (e) {
+    b.textContent = "Error: " + e.message;
+  }
+});
+
+const savedUser = sessionStorage.getItem("gitinsights_user");
+if (savedUser) {
+  currentUserEmail = savedUser;
+  activeUserDisplay.textContent = currentUserEmail;
+  loginOverlay.style.display = "none";
+  loadTaskList();
+} else {
+  loginOverlay.style.display = "flex";
+}
+</script>
+</body>
+</html>
